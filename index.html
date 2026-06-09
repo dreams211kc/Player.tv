@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>IPTV Player - Gerenciador de Canais</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        /* Player Section */
+        .player-section {
+            background: #000;
+            position: relative;
+            background: #1a1a1a;
+        }
+
+        .video-container {
+            position: relative;
+            padding-bottom: 56.25%; /* 16:9 */
+            height: 0;
+            overflow: hidden;
+        }
+
+        .video-container video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+        }
+
+        .no-video {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: #fff;
+            font-size: 1.2em;
+        }
+
+        .channel-info {
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 15px;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 1;
+        }
+
+        /* Controls */
+        .controls {
+            padding: 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .group-filter {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .filter-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 25px;
+            background: #e0e0e0;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .filter-btn:hover {
+            background: #d0d0d0;
+            transform: translateY(-2px);
+        }
+
+        .filter-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        /* Channels Grid */
+        .channels-grid {
+            padding: 20px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .category-section {
+            margin-bottom: 30px;
+        }
+
+        .category-title {
+            font-size: 1.5em;
+            color: #667eea;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .channels-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 15px;
+        }
+
+        .channel-card {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .channel-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            border-color: #667eea;
+        }
+
+        .channel-card.active {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+        }
+
+        .channel-logo {
+            width: 60px;
+            height: 60px;
+            border-radius: 10px;
+            object-fit: cover;
+            background: #f0f0f0;
+        }
+
+        .channel-info-card {
+            flex: 1;
+        }
+
+        .channel-name {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .channel-group {
+            font-size: 0.85em;
+            color: #667eea;
+            font-weight: 500;
+        }
+
+        .play-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+
+        .play-button:hover {
+            transform: scale(1.05);
+        }
+
+        /* Scrollbar */
+        .channels-grid::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .channels-grid::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        .channels-grid::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 4px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+            
+            .channels-list {
+                grid-template-columns: 1fr;
+            }
+            
+            .controls {
+                padding: 15px;
+            }
+            
+            .filter-btn {
+                padding: 8px 15px;
+                font-size: 12px;
+            }
+        }
+
+        /* Loading */
+        .loading {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            z-index: 1000;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📺 IPTV Player</h1>
+            <p>Assista seus canais favoritos online</p>
+        </div>
+
+        <div class="player-section">
+            <div class="video-container">
+                <video id="videoPlayer" controls autoplay></video>
+                <div class="channel-info" id="channelInfo" style="display: none;">
+                    <div id="currentChannelName"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="group-filter">
+                <button class="filter-btn active" data-group="todos">📺 Todos</button>
+                <button class="filter-btn" data-group="Infantil">🎨 Infantil</button>
+                <button class="filter-btn" data-group="Documentário">📚 Documentário</button>
+                <button class="filter-btn" data-group="Entretenimento">🎭 Entretenimento</button>
+                <button class="filter-btn" data-group="Filmes">🎬 Filmes</button>
+            </div>
+        </div>
+
+        <div class="channels-grid" id="channelsGrid">
+            <!-- Canais serão inseridos aqui via JavaScript -->
+        </div>
+    </div>
+
+    <div class="loading" id="loading">
+        Carregando canal...
+    </div>
+
+    <script>
+        // Definição dos canais baseado na sua lista M3U
+        const channels = [
+            // Infantil
+            { name: "Discovery Kids", group: "Infantil", url: "http://teste-servidor.com/streams/discoverykids.m3u8", logo: "https://exemplo.com/logos/discoverykids.png" },
+            { name: "Cartoon Network", group: "Infantil", url: "http://teste-servidor.com/streams/cartoon.m3u8", logo: "https://exemplo.com/logos/cartoon.png" },
+            { name: "Nickelodeon", group: "Infantil", url: "http://teste-servidor.com/streams/nickelodeon.m3u8", logo: "https://exemplo.com/logos/nickelodeon.png" },
+            
+            // Documentário
+            { name: "National Geographic", group: "Documentário", url: "http://teste-servidor.com/streams/natgeo.m3u8", logo: "https://exemplo.com/logos/natgeo.png" },
+            { name: "Discovery Channel", group: "Documentário", url: "http://teste-servidor.com/streams/discovery.m3u8", logo: "https://exemplo.com/logos/discovery.png" },
+            
+            // Entretenimento
+            { name: "Globo", group: "Entretenimento", url: "http://teste-servidor.com/streams/globo.m3u8", logo: "https://exemplo.com/logos/globo.png" },
+            { name: "Band", group: "Entretenimento", url: "http://teste-servidor.com/streams/band.m3u8", logo: "https://exemplo.com/logos/band.png" },
+            { name: "Record TV", group: "Entretenimento", url: "http://teste-servidor.com/streams/record.m3u8", logo: "https://exemplo.com/logos/record.png" },
+            
+            // Filmes
+            { name: "HBO", group: "Filmes", url: "http://teste-servidor.com/streams/hbo.m3u8", logo: "https://exemplo.com/logos/hbo.png" },
+            { name: "Fox", group: "Filmes", url: "http://teste-servidor.com/streams/fox.m3u8", logo: "https://exemplo.com/logos/fox.png" },
+            { name: "Cinemax", group: "Filmes", url: "http://teste-servidor.com/streams/cinemax.m3u8", logo: "https://exemplo.com/logos/cinemax.png" }
+        ];
+
+        let currentFilter = "todos";
+        let videoPlayer = document.getElementById('videoPlayer');
+        let loadingDiv = document.getElementById('loading');
+
+        // Função para carregar canal
+        function loadChannel(channel) {
+            if (!channel.url) {
+                alert("URL do canal não disponível");
+                return;
+            }
+
+            // Mostrar loading
+            loadingDiv.style.display = "block";
+            
+            // Parar o vídeo atual se estiver rodando
+            videoPlayer.pause();
+            videoPlayer.src = "";
+            
+            // Carregar novo canal
+            try {
+                // Verificar se o stream é HLS (m3u8)
+                if (Hls && Hls.isSupported() && channel.url.includes('.m3u8')) {
+                    const hls = new Hls();
+                    hls.loadSource(channel.url);
+                    hls.attachMedia(videoPlayer);
+                    hls.on(Hls.Events.MANIFEST_PARSED, function() {
+                        loadingDiv.style.display = "none";
+                        videoPlayer.play().catch(e => console.log("Autoplay prevented:", e));
+                    });
+                    hls.on(Hls.Events.ERROR, function(event, data) {
+                        console.error("HLS Error:", data);
+                        loadingDiv.style.display = "none";
+                        alert("Erro ao carregar o canal. Verifique se a URL está correta.");
+                    });
+                } 
+                // Para streams diretos
+                else if (videoPlayer.canPlayType('application/vnd.apple.mpegurl')) {
+                    videoPlayer.src = channel.url;
+                    videoPlayer.addEventListener('loadedmetadata', function() {
+                        loadingDiv.style.display = "none";
+                        videoPlayer.play().catch(e => console.log("Autoplay prevented:", e));
+                    });
+                }
+                else {
+                    videoPlayer.src = channel.url;
+                    videoPlayer.addEventListener('canplay', function() {
+                        loadingDiv.style.display = "none";
+                        videoPlayer.play().catch(e => console.log("Autoplay prevented:", e));
+                    });
+                }
+                
+                // Atualizar informações do canal
+                document.getElementById('channelInfo').style.display = 'block';
+                document.getElementById('currentChannelName').innerHTML = `📺 Assistindo: ${channel.name} (${channel.group})`;
+                
+                // Destacar canal ativo
+                document.querySelectorAll('.channel-card').forEach(card => {
+                    card.classList.remove('active');
+                    if (card.dataset.channelName === channel.name) {
+                        card.classList.add('active');
+                    }
+                });
+                
+            } catch (error) {
+                console.error("Erro ao carregar canal:", error);
+                loadingDiv.style.display = "none";
+                alert("Erro ao carregar o canal: " + error.message);
+            }
+        }
+
+        // Função para renderizar canais
+        function renderChannels() {
+            const grid = document.getElementById('channelsGrid');
+            grid.innerHTML = '';
+            
+            // Filtrar canais
+            let filteredChannels = channels;
+            if (currentFilter !== 'todos') {
+                filteredChannels = channels.filter(ch => ch.group === currentFilter);
+            }
+            
+            // Agrupar por categoria
+            const groupedChannels = {};
+            filteredChannels.forEach(channel => {
+                if (!groupedChannels[channel.group]) {
+                    groupedChannels[channel.group] = [];
+                }
+                groupedChannels[channel.group].push(channel);
+            });
+            
+            // Renderizar categorias
+            for (const [group, groupChannels] of Object.entries(groupedChannels)) {
+                const categoryDiv = document.createElement('div');
+                categoryDiv.className = 'category-section';
+                
+                const categoryTitle = document.createElement('div');
+                categoryTitle.className = 'category-title';
+                
+                // Adicionar ícone baseado na categoria
+                let icon = '';
+                switch(group) {
+                    case 'Infantil': icon = '🎨'; break;
+                    case 'Documentário': icon = '📚'; break;
+                    case 'Entretenimento': icon = '🎭'; break;
+                    case 'Filmes': icon = '🎬'; break;
+                    default: icon = '📺';
+                }
+                categoryTitle.innerHTML = `${icon} ${group}`;
+                
+                const channelsList = document.createElement('div');
+                channelsList.className = 'channels-list';
+                
+                groupChannels.forEach(channel => {
+                    const card = document.createElement('div');
+                    card.className = 'channel-card';
+                    card.dataset.channelName = channel.name;
+                    card.onclick = () => loadChannel(channel);
+                    
+                    // Logo placeholder
+                    const logo = document.createElement('img');
+                    logo.className = 'channel-logo';
+                    logo.src = channel.logo;
+                    logo.onerror = function() {
+                        this.src = `https://via.placeholder.com/60x60/667eea/ffffff?text=${channel.name.charAt(0)}`;
+                    };
+                    
+                    const infoDiv = document.createElement('div');
+                    infoDiv.className = 'channel-info-card';
+                    
+                    const nameDiv = document.createElement('div');
+                    nameDiv.className = 'channel-name';
+                    nameDiv.textContent = channel.name;
+                    
+                    const groupDiv = document.createElement('div');
+                    groupDiv.className = 'channel-group';
+                    groupDiv.textContent = channel.group;
+                    
+                    infoDiv.appendChild(nameDiv);
+                    infoDiv.appendChild(groupDiv);
+                    
+                    const playBtn = document.createElement('button');
+                    playBtn.className = 'play-button';
+                    playBtn.textContent = '▶ Assistir';
+                    playBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        loadChannel(channel);
+                    };
+                    
+                    card.appendChild(logo);
+                    card.appendChild(infoDiv);
+                    card.appendChild(playBtn);
+                    
+                    channelsList.appendChild(card);
+                });
+                
+                categoryDiv.appendChild(categoryTitle);
+                categoryDiv.appendChild(channelsList);
+                grid.appendChild(categoryDiv);
+            }
+        }
+        
+        // Adicionar eventos aos filtros
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentFilter = btn.dataset.group;
+                renderChannels();
+            });
+        });
+        
+        // Inicializar player
+        function init() {
+            renderChannels();
+            
+            // Verificar se HLS.js é necessário
+            if (Hls && Hls.isSupported()) {
+                console.log("HLS.js suportado");
+            } else if (videoPlayer.canPlayType('application/vnd.apple.mpegurl')) {
+                console.log("HLS nativo suportado");
+            } else {
+                console.warn("HLS não é suportado neste navegador");
+            }
+        }
+        
+        // Carregar HLS.js se necessário
+        if (typeof Hls === 'undefined') {
+            const script = document.createElement('script');
+            script.src = 'https://cdn.jsdelivr.net/npm/hls.js@latest';
+            script.onload = () => {
+                console.log("HLS.js carregado");
+                init();
+            };
+            script.onerror = () => {
+                console.warn("Não foi possível carregar HLS.js");
+                init();
+            };
+            document.head.appendChild(script);
+        } else {
+            init();
+        }
+    </script>
+</body>
+</html>
